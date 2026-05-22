@@ -2,7 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { TipoDia } from "@/types/nutrition";
+import type {
+  DiaSemana,
+  NivelActividad,
+  Sexo,
+  TipoDia,
+} from "@/types/nutrition";
 
 const TIPOS_DIA: TipoDia[] = [
   "fuerza",
@@ -12,17 +17,42 @@ const TIPOS_DIA: TipoDia[] = [
   "descanso_total",
 ];
 
-function toInt(v: FormDataEntryValue | null): number {
-  return Math.round(Number(v ?? 0));
-}
+const DIAS: DiaSemana[] = [
+  "lunes",
+  "martes",
+  "miercoles",
+  "jueves",
+  "viernes",
+  "sabado",
+  "domingo",
+];
 
-function toFloat(v: FormDataEntryValue | null): number {
-  return Number(v ?? 0);
+export interface OnboardingPayload {
+  nombre: string;
+  sexo: Sexo;
+  edad: number;
+  altura: number;
+  peso_actual: number;
+  peso_objetivo: number | null;
+  porcentaje_grasa_actual: number | null;
+  porcentaje_grasa_objetivo: number | null;
+  nivel_actividad: NivelActividad;
+  metabolismo_basal_kcal: number;
+  tdee_kcal: number;
+  deficit_porcentaje: number;
+  objetivo_calorias: number;
+  objetivo_proteina: number;
+  objetivo_carbos: number;
+  objetivo_grasas: number;
+  hora_desayuno: string;
+  hora_snack: string;
+  hora_comida: string;
+  hora_cena: string;
+  semana_tipo: Record<DiaSemana, TipoDia>;
 }
 
 export async function saveOnboardingAction(
-  _prevState: { error: string | null },
-  formData: FormData,
+  payload: OnboardingPayload,
 ): Promise<{ error: string | null }> {
   const supabase = createClient();
 
@@ -31,42 +61,32 @@ export async function saveOnboardingAction(
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    return { error: "No hay sesión activa." };
   }
-
-  const nombre = String(formData.get("nombre") ?? "").trim();
-  if (!nombre) {
-    return { error: "El nombre es obligatorio." };
-  }
-
-  const peso = toFloat(formData.get("peso"));
-  const altura = toFloat(formData.get("altura"));
-  const edad = toInt(formData.get("edad"));
-  const calorias = toInt(formData.get("calorias"));
-  const proteina = toInt(formData.get("proteina"));
-  const carbos = toInt(formData.get("carbos"));
-  const grasas = toInt(formData.get("grasas"));
-
-  const hora_desayuno = String(formData.get("hora_desayuno") ?? "07:00");
-  const hora_snack = String(formData.get("hora_snack") ?? "10:30");
-  const hora_comida = String(formData.get("hora_comida") ?? "17:00");
-  const hora_cena = String(formData.get("hora_cena") ?? "20:30");
 
   const { error: updateError } = await supabase
     .from("users")
     .update({
-      nombre,
-      peso_actual: peso || null,
-      altura: altura || null,
-      edad: edad || null,
-      objetivo_calorias: calorias,
-      objetivo_proteina: proteina,
-      objetivo_carbos: carbos,
-      objetivo_grasas: grasas,
-      hora_desayuno,
-      hora_snack,
-      hora_comida,
-      hora_cena,
+      nombre: payload.nombre,
+      sexo: payload.sexo,
+      edad: payload.edad,
+      altura: payload.altura,
+      peso_actual: payload.peso_actual,
+      peso_objetivo: payload.peso_objetivo,
+      porcentaje_grasa_actual: payload.porcentaje_grasa_actual,
+      porcentaje_grasa_objetivo: payload.porcentaje_grasa_objetivo,
+      nivel_actividad: payload.nivel_actividad,
+      metabolismo_basal_kcal: payload.metabolismo_basal_kcal,
+      tdee_kcal: payload.tdee_kcal,
+      deficit_porcentaje: payload.deficit_porcentaje,
+      objetivo_calorias: payload.objetivo_calorias,
+      objetivo_proteina: payload.objetivo_proteina,
+      objetivo_carbos: payload.objetivo_carbos,
+      objetivo_grasas: payload.objetivo_grasas,
+      hora_desayuno: payload.hora_desayuno,
+      hora_snack: payload.hora_snack,
+      hora_comida: payload.hora_comida,
+      hora_cena: payload.hora_cena,
       onboarding_completo: true,
     })
     .eq("id", user.id);
@@ -75,24 +95,22 @@ export async function saveOnboardingAction(
     return { error: "No se pudo guardar el perfil: " + updateError.message };
   }
 
-  if (peso) {
-    await supabase.from("peso_historial").upsert(
-      {
-        user_id: user.id,
-        fecha: new Date().toISOString().slice(0, 10),
-        peso,
-      },
-      { onConflict: "user_id,fecha" },
-    );
-  }
+  await supabase.from("peso_historial").upsert(
+    {
+      user_id: user.id,
+      fecha: new Date().toISOString().slice(0, 10),
+      peso: payload.peso_actual,
+    },
+    { onConflict: "user_id,fecha" },
+  );
 
   const objetivosRows = TIPOS_DIA.map((tipo_dia) => ({
     user_id: user.id,
     tipo_dia,
-    calorias,
-    proteina,
-    carbos,
-    grasas,
+    calorias: payload.objetivo_calorias,
+    proteina: payload.objetivo_proteina,
+    carbos: payload.objetivo_carbos,
+    grasas: payload.objetivo_grasas,
   }));
 
   const { error: objetivosError } = await supabase
@@ -102,6 +120,22 @@ export async function saveOnboardingAction(
   if (objetivosError) {
     return {
       error: "No se pudieron guardar los objetivos: " + objetivosError.message,
+    };
+  }
+
+  const semanaRows = DIAS.map((dia_semana) => ({
+    user_id: user.id,
+    dia_semana,
+    tipo_dia: payload.semana_tipo[dia_semana],
+  }));
+
+  const { error: semanaError } = await supabase
+    .from("dia_semana_default")
+    .upsert(semanaRows, { onConflict: "user_id,dia_semana" });
+
+  if (semanaError) {
+    return {
+      error: "No se pudo guardar la semana tipo: " + semanaError.message,
     };
   }
 

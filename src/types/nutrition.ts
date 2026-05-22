@@ -27,6 +27,8 @@ export type NivelActividad =
 
 export type PrioridadSuplemento = "esencial" | "util" | "opcional";
 
+export type Sexo = "masculino" | "femenino";
+
 export const DIAS_SEMANA_LABEL: Record<DiaSemana, string> = {
   lunes: "Lunes",
   martes: "Martes",

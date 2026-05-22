@@ -120,8 +120,8 @@ npm run cap:open     # abre Android Studio
 - [x] **Fase 3** — Onboarding básico (datos personales, objetivos, horario de tomas)
 - [x] **Fase 4** — Schema extendido: peso objetivo, % grasa, nivel de actividad, BMR/TDEE, semana tipo, suplementos
 - [x] **Fase 5** — Calc utils para TDEE y macros
-- [ ] **Fase 6** — Onboarding productivo en 6 pasos con cálculo automático de macros
-- [ ] **Fase 7** — Dashboard dinámico con selector de tipo de día y registro diario
+- [x] **Fase 6** — Onboarding productivo en 6 pasos con cálculo automático de macros
+- [x] **Fase 7** — Dashboard dinámico con selector de tipo de día y registro diario
 - [ ] **Fase 8** — Registro manual de alimentos por toma
 - [ ] **Fase 9** — Búsqueda Open Food Facts + caché en Supabase
 - [ ] **Fase 10** — Historial semanal y gráficas (Recharts)
