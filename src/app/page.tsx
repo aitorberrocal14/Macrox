@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { diaSemanaMadrid, todayMadrid } from "@/lib/utils";
 import type { TipoDia } from "@/types/nutrition";
@@ -9,6 +10,10 @@ export default async function Home() {
     data: { user },
   } = await supabase.auth.getUser();
 
+  if (!user) {
+    redirect("/login");
+  }
+
   const fecha = todayMadrid();
   const diaHoy = diaSemanaMadrid();
 
@@ -17,23 +22,27 @@ export default async function Home() {
       supabase
         .from("users")
         .select(
-          "nombre, peso_actual, peso_objetivo, objetivo_calorias, objetivo_proteina, objetivo_carbos, objetivo_grasas",
+          "nombre, peso_actual, peso_objetivo, objetivo_calorias, objetivo_proteina, objetivo_carbos, objetivo_grasas, onboarding_completo",
         )
-        .eq("id", user!.id)
+        .eq("id", user.id)
         .single(),
       supabase
         .from("registros_diarios")
         .select("tipo_dia")
-        .eq("user_id", user!.id)
+        .eq("user_id", user.id)
         .eq("fecha", fecha)
         .maybeSingle(),
       supabase
         .from("dia_semana_default")
         .select("tipo_dia")
-        .eq("user_id", user!.id)
+        .eq("user_id", user.id)
         .eq("dia_semana", diaHoy)
         .maybeSingle(),
     ]);
+
+  if (!profile?.onboarding_completo) {
+    redirect("/onboarding");
+  }
 
   const tipoDiaInicial: TipoDia =
     (registro?.tipo_dia as TipoDia | undefined) ??
@@ -43,7 +52,7 @@ export default async function Home() {
   const { data: objetivoHoy } = await supabase
     .from("objetivos_por_tipo_dia")
     .select("calorias, proteina, carbos, grasas")
-    .eq("user_id", user!.id)
+    .eq("user_id", user.id)
     .eq("tipo_dia", tipoDiaInicial)
     .maybeSingle();
 
