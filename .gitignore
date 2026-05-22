@@ -34,3 +34,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# editor / tooling
+/.claude/
+/.vscode/
+/.idea/
+
+# capacitor / android build artifacts
+/android/
+/ios/
+
+# logs
+*.log
+
