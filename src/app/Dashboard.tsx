@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { logoutAction, setTipoDiaAction } from "./actions";
 import type { TipoDia } from "@/types/nutrition";
@@ -27,6 +28,7 @@ export default function Dashboard({
   pesoObjetivo,
   tipoDia: tipoDiaInicial,
   objetivos,
+  consumido,
 }: {
   fecha: string;
   nombre: string;
@@ -34,6 +36,7 @@ export default function Dashboard({
   pesoObjetivo: number | null;
   tipoDia: TipoDia;
   objetivos: Macros;
+  consumido: Macros;
 }) {
   const [tipoDia, setTipoDia] = useState<TipoDia>(tipoDiaInicial);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +60,13 @@ export default function Dashboard({
     "es-ES",
     { weekday: "long", day: "numeric", month: "long" },
   );
+
+  const restante = {
+    calorias: Math.max(objetivos.calorias - consumido.calorias, 0),
+    proteina: Math.max(objetivos.proteina - consumido.proteina, 0),
+    carbos: Math.max(objetivos.carbos - consumido.carbos, 0),
+    grasas: Math.max(objetivos.grasas - consumido.grasas, 0),
+  };
 
   return (
     <main className="min-h-dvh px-6 py-6 safe-top safe-bottom">
@@ -108,23 +118,48 @@ export default function Dashboard({
         <section className="card p-5 flex flex-col gap-4">
           <div className="flex items-baseline justify-between">
             <p className="text-xs uppercase tracking-wider text-text-muted">
-              Objetivos del día
+              Macros · {TIPOS_DIA_LABEL[tipoDia]}
             </p>
             <p className="text-xs text-text-muted">
-              {TIPOS_DIA_LABEL[tipoDia]}
+              Restan {Math.round(restante.calorias)} kcal
             </p>
           </div>
-          <div className="grid grid-cols-4 gap-3">
-            <Metric label="Kcal" value={objetivos.calorias} accent="accent" />
-            <Metric
-              label="Prot"
-              value={objetivos.proteina}
-              accent="secondary"
-            />
-            <Metric label="Carb" value={objetivos.carbos} accent="accent" />
-            <Metric label="Gras" value={objetivos.grasas} accent="grasas" />
-          </div>
+          <MacroRow
+            label="Calorías"
+            current={consumido.calorias}
+            goal={objetivos.calorias}
+            unit="kcal"
+            color="accent"
+          />
+          <MacroRow
+            label="Proteína"
+            current={consumido.proteina}
+            goal={objetivos.proteina}
+            unit="g"
+            color="secondary"
+          />
+          <MacroRow
+            label="Carbos"
+            current={consumido.carbos}
+            goal={objetivos.carbos}
+            unit="g"
+            color="accent"
+          />
+          <MacroRow
+            label="Grasas"
+            current={consumido.grasas}
+            goal={objetivos.grasas}
+            unit="g"
+            color="grasas"
+          />
         </section>
+
+        <Link
+          href="/diario"
+          className="h-12 rounded-xl bg-accent text-bg font-semibold flex items-center justify-center hover:bg-accent-hover"
+        >
+          Registrar comida →
+        </Link>
 
         <section className="card p-5 flex flex-col gap-2">
           <p className="text-xs uppercase tracking-wider text-text-muted">
@@ -142,41 +177,54 @@ export default function Dashboard({
             ) : null}
           </div>
         </section>
-
-        <section className="card p-5 flex flex-col gap-2">
-          <p className="text-xs uppercase tracking-wider text-text-muted">
-            Próximo
-          </p>
-          <p className="text-sm text-text-secondary">
-            Fase 8 — Registro de alimentos por toma.
-          </p>
-        </section>
       </div>
     </main>
   );
 }
 
-function Metric({
+function MacroRow({
   label,
-  value,
-  accent,
+  current,
+  goal,
+  unit,
+  color,
 }: {
   label: string;
-  value: number;
-  accent: "accent" | "secondary" | "grasas";
+  current: number;
+  goal: number;
+  unit: string;
+  color: "accent" | "secondary" | "grasas";
 }) {
-  const accentCls =
-    accent === "accent"
+  const pct = goal > 0 ? Math.min((current / goal) * 100, 100) : 0;
+  const barCls =
+    color === "accent"
+      ? "bg-accent"
+      : color === "secondary"
+      ? "bg-secondary"
+      : "bg-grasas";
+  const textCls =
+    color === "accent"
       ? "text-accent"
-      : accent === "secondary"
+      : color === "secondary"
       ? "text-secondary"
       : "text-grasas";
+
   return (
-    <div className="flex flex-col items-center gap-0.5">
-      <span className={"text-lg font-semibold " + accentCls}>{value}</span>
-      <span className="text-[10px] uppercase tracking-wider text-text-muted">
-        {label}
-      </span>
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-baseline justify-between text-sm">
+        <span className="text-text-secondary">{label}</span>
+        <span className="text-text-muted text-xs">
+          <span className={textCls}>{Math.round(current)}</span>
+          {" / "}
+          {Math.round(goal)} {unit}
+        </span>
+      </div>
+      <div className="h-1.5 rounded-full bg-surface-2 overflow-hidden">
+        <div
+          className={"h-full " + barCls + " transition-all"}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
     </div>
   );
 }

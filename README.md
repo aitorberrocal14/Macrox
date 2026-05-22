@@ -122,7 +122,7 @@ npm run cap:open     # abre Android Studio
 - [x] **Fase 5** — Calc utils para TDEE y macros
 - [x] **Fase 6** — Onboarding productivo en 6 pasos con cálculo automático de macros
 - [x] **Fase 7** — Dashboard dinámico con selector de tipo de día y registro diario
-- [ ] **Fase 8** — Registro manual de alimentos por toma
+- [x] **Fase 8** — Registro manual de alimentos por toma
 - [ ] **Fase 9** — Búsqueda Open Food Facts + caché en Supabase
 - [ ] **Fase 10** — Historial semanal y gráficas (Recharts)
 - [ ] **Fase 11** — Escáner de código de barras (Capacitor + MLKit)

@@ -28,7 +28,7 @@ export default async function Home() {
         .single(),
       supabase
         .from("registros_diarios")
-        .select("tipo_dia")
+        .select("id, tipo_dia")
         .eq("user_id", user.id)
         .eq("fecha", fecha)
         .maybeSingle(),
@@ -63,6 +63,36 @@ export default async function Home() {
     grasas: profile?.objetivo_grasas ?? 0,
   };
 
+  let consumido = { calorias: 0, proteina: 0, carbos: 0, grasas: 0 };
+  if (registro?.id) {
+    const { data: comidasIds } = await supabase
+      .from("comidas")
+      .select("id")
+      .eq("registro_id", registro.id);
+
+    if (comidasIds && comidasIds.length > 0) {
+      const ids = comidasIds.map((c) => c.id as string);
+      const { data: alimentos } = await supabase
+        .from("alimentos_comida")
+        .select("calorias, proteina, carbos, grasas")
+        .in("comida_id", ids);
+
+      if (alimentos) {
+        for (const a of alimentos as Array<{
+          calorias: number;
+          proteina: number;
+          carbos: number;
+          grasas: number;
+        }>) {
+          consumido.calorias += Number(a.calorias) || 0;
+          consumido.proteina += Number(a.proteina) || 0;
+          consumido.carbos += Number(a.carbos) || 0;
+          consumido.grasas += Number(a.grasas) || 0;
+        }
+      }
+    }
+  }
+
   return (
     <Dashboard
       fecha={fecha}
@@ -71,6 +101,7 @@ export default async function Home() {
       pesoObjetivo={profile?.peso_objetivo ?? null}
       tipoDia={tipoDiaInicial}
       objetivos={objetivos}
+      consumido={consumido}
     />
   );
 }
